@@ -54,7 +54,7 @@ export function AdminShell({
       <aside className="admin-sidebar">
         <Link href="/admin" className="admin-brand">
           <div className="brand-icon">
-            <img src="/assets/images/logo.png" alt="Marco AI" className="brand-logo-img marco-logo-mask" />
+            <img src="/assets/images/logo.jpg" alt="Marco AI" className="brand-logo-img" />
           </div>
           <div className="brand-title">Marco AI Admin</div>
         </Link>

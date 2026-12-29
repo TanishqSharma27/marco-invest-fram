@@ -46,17 +46,17 @@ function LoginFormInner() {
     <AppShell hideHeader hideBottomNav>
       <div className="auth-banner">
         <img
-          src="/assets/images/logo.png"
+          src="/assets/images/logo.jpg"
           alt="Marco AI Tools"
-          className="marco-logo-mask"
           style={{
             position: "relative",
             zIndex: 2,
-            width: 275,
+            width: 170,
             maxWidth: "86%",
             height: "auto",
             maxHeight: 178,
             objectFit: "contain",
+            borderRadius: 18,
           }}
         />
       </div>

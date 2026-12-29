@@ -67,17 +67,17 @@ function RegisterFormInner() {
     <AppShell hideHeader hideBottomNav>
       <div className="auth-banner" style={{ height: 208 }}>
         <img
-          src="/assets/images/logo.png"
+          src="/assets/images/logo.jpg"
           alt="Marco AI Tools"
-          className="marco-logo-mask"
           style={{
             position: "relative",
             zIndex: 2,
-            width: 265,
+            width: 164,
             maxWidth: "85%",
             height: "auto",
             maxHeight: 170,
             objectFit: "contain",
+            borderRadius: 18,
           }}
         />
       </div>

@@ -82,65 +82,81 @@ export function AdminProductsClient({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    const resp = await fetch("/api/admin/products", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "save",
-        id: editId,
-        name,
-        ai_model: aiModel,
-        plan_tier: planTier,
-        category_id: categoryId,
-        subscription_price: Number(price),
-        daily_income: Number(dailyIncome),
-        duration_days: Number(durationDays),
-        total_income: Number(totalIncome),
-        purchase_limit: Number(purchaseLimit),
-        original_price: Number(originalPrice) || 0,
-        ai_credits_bonus: Number(bonusCredits),
-        usage_limits: usageLimits,
-        icon,
-        badge_text: badgeText,
-        short_desc: shortDesc,
-        image_url: imageUrl,
-        description,
-        features,
-        is_offer_plan: isOffer,
-        is_featured: isFeatured,
-        is_popular: isPopular,
-      }),
-    });
-    const res = await resp.json();
-    setSaving(false);
-    showToast(res.message || "Saved", res.ok ? "success" : "error");
-    if (res.ok) {
-      resetForm();
-      router.refresh();
+    try {
+      const resp = await fetch("/api/admin/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "save",
+          id: editId,
+          name,
+          ai_model: aiModel,
+          plan_tier: planTier,
+          category_id: categoryId,
+          subscription_price: price,
+          daily_income: dailyIncome,
+          duration_days: durationDays,
+          total_income: totalIncome,
+          purchase_limit: purchaseLimit,
+          original_price: originalPrice.trim(),
+          ai_credits_bonus: bonusCredits,
+          usage_limits: usageLimits,
+          icon,
+          badge_text: badgeText,
+          short_desc: shortDesc,
+          image_url: imageUrl.trim(),
+          description,
+          features,
+          is_offer_plan: isOffer,
+          is_featured: isFeatured,
+          is_popular: isPopular,
+        }),
+      });
+      const res = await resp.json().catch(() => ({ ok: false, message: "Invalid server response." }));
+      const succeeded = resp.ok && Boolean(res.ok);
+      showToast(res.message || (succeeded ? "Saved" : "Failed to save product."), succeeded ? "success" : "error");
+      if (succeeded) {
+        resetForm();
+        router.refresh();
+      }
+    } catch {
+      showToast("Network error while saving product.", "error");
+    } finally {
+      setSaving(false);
     }
   }
 
   async function toggle(id: string) {
-    const resp = await fetch("/api/admin/products", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "toggle", id }),
-    });
-    const res = await resp.json();
-    showToast(res.message || "Updated", res.ok ? "info" : "error");
-    if (res.ok) router.refresh();
+    try {
+      const resp = await fetch("/api/admin/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "toggle", id }),
+      });
+      const res = await resp.json().catch(() => ({ ok: false, message: "Invalid server response." }));
+      const succeeded = resp.ok && Boolean(res.ok);
+      showToast(res.message || (succeeded ? "Updated" : "Failed to update status."), succeeded ? "info" : "error");
+      if (succeeded) router.refresh();
+    } catch {
+      showToast("Network error while updating status.", "error");
+    }
   }
 
   async function remove(id: string) {
     if (!window.confirm("Delete this AI product?")) return;
-    const resp = await fetch("/api/admin/products", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "delete", id }),
-    });
-    const res = await resp.json();
-    showToast(res.message || "Deleted", res.ok ? "success" : "error");
-    if (res.ok) router.refresh();
+    try {
+      const resp = await fetch("/api/admin/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete", id }),
+      });
+      const res = await resp.json().catch(() => ({ ok: false, message: "Invalid server response." }));
+      const succeeded = resp.ok && Boolean(res.ok);
+      showToast(res.message || (succeeded ? "Deleted" : "Failed to delete product."), succeeded ? "success" : "error");
+      if (succeeded) router.refresh();
+    } catch {
+      showToast("Network error while deleting product.", "error");
+    }
   }
 
   function recalcTotal(nextDaily: string, nextDays: string) {

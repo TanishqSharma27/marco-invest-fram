@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
+import { ProductMedia } from "@/components/ProductMedia";
 import { requireUser } from "@/lib/auth";
 import { formatMoney } from "@/lib/format";
 import { createServiceSupabase } from "@/lib/supabase/server";
@@ -30,6 +31,7 @@ export default async function PlansPage({
       ai_model: String(p.ai_model ?? "GPT-4o Omni"),
       plan_tier: p.plan_tier === "vip" ? "vip" : "normal",
       icon: String(p.icon ?? "cpu"),
+      image_url: (p.image_url as string | null) ?? null,
       subscription_price: Number(p.subscription_price ?? 0),
       daily_income: Number(p.daily_income ?? 0),
       total_income: Number(p.total_income ?? 0),
@@ -85,16 +87,14 @@ export default async function PlansPage({
                   <span className="p-model-pill">{p.ai_model}</span>
                 </div>
                 <div className="p-body">
-                  <div className="p-media">
-                    <span className="p-quota">{p.plan_tier.toUpperCase()}</span>
-                    <div className="p-media-ai-icon">
-                      <Icon name={p.icon} size={24} />
-                    </div>
-                    <div className="p-media-model-txt">{p.ai_model}</div>
-                    <div className="p-media-credits">
-                      +{p.ai_credits_bonus.toLocaleString("en-IN")} Credits
-                    </div>
-                  </div>
+                  <ProductMedia
+                    imageUrl={p.image_url}
+                    alt={p.name}
+                    icon={p.icon}
+                    aiModel={p.ai_model}
+                    creditsBonus={p.ai_credits_bonus}
+                    badgeText={p.plan_tier.toUpperCase()}
+                  />
                   <div className="p-stats">
                     <div className="p-row p-row--price">
                       <span className="p-dot" />

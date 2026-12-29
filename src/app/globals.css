@@ -114,21 +114,14 @@ button { border: 0; background: none; cursor: pointer; color: inherit; }
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding: 2px;
+  padding: 0;
   box-shadow: 0 0 14px rgba(43, 251, 118, 0.3);
-}
-
-.marco-logo-mask {
-  display: block;
-  -webkit-mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 58%, rgba(0, 0, 0, 0.55) 74%, transparent 92%);
-  mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 58%, rgba(0, 0, 0, 0.55) 74%, transparent 92%);
 }
 
 .brand-logo-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transform: scale(1.22);
+  object-fit: contain;
 }
 
 .brand-title {
@@ -496,9 +489,9 @@ button { border: 0; background: none; cursor: pointer; color: inherit; }
   min-height: 134px;
   border-radius: 18px;
   overflow: hidden;
+  background: linear-gradient(145deg, #0D2016 0%, #124528 55%, #1D7B45 100%);
   background-size: cover;
   background-position: center;
-  background: linear-gradient(145deg, #0D2016 0%, #124528 55%, #1D7B45 100%);
   border: 1px solid rgba(43, 251, 118, 0.3);
   display: flex;
   flex-direction: column;
@@ -506,6 +499,17 @@ button { border: 0; background: none; cursor: pointer; color: inherit; }
   justify-content: center;
   padding: 12px 8px;
   text-align: center;
+}
+
+.p-media-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  border-radius: inherit;
+  z-index: 1;
 }
 
 .p-media-ai-icon {

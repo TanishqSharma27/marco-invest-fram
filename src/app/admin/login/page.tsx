@@ -69,10 +69,9 @@ export default function AdminLoginPage() {
             }}
           >
             <img
-              src="/assets/images/logo.png"
+              src="/assets/images/logo.jpg"
               alt="Marco AI Tools"
-              className="marco-logo-mask"
-              style={{ width: 190, maxWidth: "100%", height: "auto" }}
+              style={{ width: 132, maxWidth: "100%", height: "auto", objectFit: "contain", borderRadius: 14 }}
             />
           </div>
           <h1 style={{ fontFamily: "var(--font-heading), sans-serif", fontSize: 21, fontWeight: 700, marginBottom: 4 }}>

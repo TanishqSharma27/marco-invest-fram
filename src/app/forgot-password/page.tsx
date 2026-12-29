@@ -39,17 +39,17 @@ export default function ForgotPasswordPage() {
     <AppShell hideHeader hideBottomNav>
       <div className="auth-banner">
         <img
-          src="/assets/images/logo.png"
+          src="/assets/images/logo.jpg"
           alt="Marco AI Tools"
-          className="marco-logo-mask"
           style={{
             position: "relative",
             zIndex: 2,
-            width: 245,
+            width: 156,
             maxWidth: "82%",
             height: "auto",
             maxHeight: 160,
             objectFit: "contain",
+            borderRadius: 18,
           }}
         />
       </div>

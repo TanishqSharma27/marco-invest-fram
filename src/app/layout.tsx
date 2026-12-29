@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   title: "Marco AI Tools — Your AI. Your Tools. Your Growth.",
   description: "Marco AI Tools platform — Next.js + Supabase migration preserving original UX and workflows.",
   icons: {
-    icon: "/assets/images/logo.png",
+    icon: "/assets/images/logo.jpg",
   },
 };
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import { ProductMedia } from "@/components/ProductMedia";
 import { showToast } from "@/components/Toast";
 import { formatMoney } from "@/lib/format";
 import type { AiCategoryRow, AiProductRow } from "@/lib/types";
@@ -273,29 +274,15 @@ export function HomeDashboardClient({
                   </div>
 
                   <div className="p-body">
-                    <div
-                      className="p-media"
-                      style={
-                        p.image_url
-                          ? { backgroundImage: `url('${p.image_url}')` }
-                          : undefined
-                      }
-                    >
-                      <span className={`p-quota ${isFull ? "is-full" : ""}`}>
-                        Limit {bought}/{limit}
-                      </span>
-                      {!p.image_url && (
-                        <>
-                          <div className="p-media-ai-icon">
-                            <Icon name={p.icon || "cpu"} size={24} />
-                          </div>
-                          <div className="p-media-model-txt">{p.ai_model || "GPT-4o"}</div>
-                          <div className="p-media-credits">
-                            +{Number(p.ai_credits_bonus).toLocaleString("en-IN")} Credits
-                          </div>
-                        </>
-                      )}
-                    </div>
+                    <ProductMedia
+                      imageUrl={p.image_url}
+                      alt={p.name}
+                      icon={p.icon || "cpu"}
+                      aiModel={p.ai_model || "GPT-4o"}
+                      creditsBonus={Number(p.ai_credits_bonus)}
+                      badgeText={`Limit ${bought}/${limit}`}
+                      badgeClassName={`p-quota ${isFull ? "is-full" : ""}`}
+                    />
 
                     <div className="p-stats">
                       <div className="p-row p-row--price">
@@ -531,10 +518,9 @@ export function HomeDashboardClient({
                 }}
               >
                 <img
-                  src="/assets/images/logo.png"
+                  src="/assets/images/logo.jpg"
                   alt="Marco AI Tools"
-                  className="marco-logo-mask"
-                  style={{ width: 160, height: "auto" }}
+                  style={{ width: 140, height: "auto", objectFit: "contain", borderRadius: 12 }}
                 />
               </div>
               <div className="pop-title">{noticeTitle}</div>

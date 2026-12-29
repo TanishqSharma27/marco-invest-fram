@@ -28,9 +28,9 @@ export function AppShell({
           <Link href="/" className="header-brand">
             <div className="brand-icon">
               <img
-                src="/assets/images/logo.png"
+                src="/assets/images/logo.jpg"
                 alt={siteName}
-                className="brand-logo-img marco-logo-mask"
+                className="brand-logo-img"
               />
             </div>
             <div className="brand-title">{siteName}</div>
