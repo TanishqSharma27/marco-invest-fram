@@ -1,69 +1,117 @@
-import Image from "next/image";
+import { AppShell } from "@/components/AppShell";
+import { HomeDashboardClient } from "@/components/HomeDashboardClient";
+import { getSettingsMap, getUnreadNotificationCount, requireUser } from "@/lib/auth";
+import { createServiceSupabase } from "@/lib/supabase/server";
+import type { AiCategoryRow, AiProductRow } from "@/lib/types";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ptab?: string; cat?: string }>;
+}) {
+  const user = await requireUser("/");
+  const sp = await searchParams;
+  const ptab: "normal" | "vip" = sp.ptab === "vip" ? "vip" : "normal";
+  const catFilter = (sp.cat ?? "").trim();
+
+  const [settings, unreadCount] = await Promise.all([
+    getSettingsMap(),
+    getUnreadNotificationCount(user.id),
+  ]);
+
+  const db = createServiceSupabase();
+  const { data: catData } = await db
+    .from("ai_categories")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  const categories: AiCategoryRow[] = (catData ?? []).map((c) => ({
+    ...c,
+    status: c.is_active ? "active" : "inactive",
+  }));
+
+  const { data: subCounts } = await db
+    .from("subscriptions")
+    .select("product_id")
+    .eq("user_id", user.id);
+  const boughtCounts: Record<string, number> = {};
+  for (const row of subCounts ?? []) {
+    boughtCounts[row.product_id] = (boughtCounts[row.product_id] ?? 0) + 1;
+  }
+
+  let query = db
+    .from("ai_products")
+    .select("*, ai_categories(name, slug)")
+    .eq("status", "active")
+    .order("subscription_price", { ascending: true });
+
+  if (catFilter) {
+    const matched = categories.find((c) => c.slug === catFilter);
+    if (matched) {
+      query = query.eq("category_id", matched.id);
+    } else {
+      query = query.eq("category_id", "00000000-0000-0000-0000-000000000000");
+    }
+  }
+
+  const { data: prodData } = await query;
+  const products: AiProductRow[] = (prodData ?? [])
+    .map((p: Record<string, unknown>) => ({
+      id: String(p.id),
+      product_code: String(p.product_code ?? ""),
+      slug: String(p.slug ?? ""),
+      name: String(p.name ?? ""),
+      ai_model: String(p.ai_model ?? "GPT-4o Omni"),
+      plan_tier: (p.plan_tier === "vip" ? "vip" : "normal") as "normal" | "vip",
+      category_id: String(p.category_id),
+      category_name: (p.ai_categories as { name?: string } | null)?.name ?? null,
+      category_slug: (p.ai_categories as { slug?: string } | null)?.slug ?? null,
+      icon: String(p.icon ?? "cpu"),
+      image_url: (p.image_url as string | null) ?? null,
+      badge_text: (p.badge_text as string | null) ?? null,
+      short_desc: String(p.short_description ?? ""),
+      description: String(p.description ?? ""),
+      features: Array.isArray(p.features) ? (p.features as string[]) : [],
+      subscription_price: Number(p.subscription_price ?? 0),
+      original_price: p.original_price ? Number(p.original_price) : null,
+      daily_income: Number(p.daily_income ?? 0),
+      total_income: Number(p.total_income ?? 0),
+      duration_days: Number(p.duration_days ?? 30),
+      purchase_limit: Number(p.purchase_limit ?? 10),
+      usage_limits: String(p.usage_limits ?? ""),
+      ai_credits_bonus: Number(p.ai_credits_bonus ?? 0),
+      is_offer_plan: Boolean(p.is_offer_plan),
+      is_featured: Boolean(p.is_featured),
+      is_popular: Boolean(p.is_popular),
+      status: String(p.status ?? "active"),
+      created_at: String(p.created_at ?? ""),
+    }))
+    .filter((p) => (ptab === "vip" ? p.plan_tier === "vip" : p.plan_tier !== "vip"));
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <AppShell
+      siteName={settings.site_name}
+      userBalance={Number(user.balance)}
+      unreadCount={unreadCount}
+      isLoggedIn
+    >
+      <HomeDashboardClient
+        products={products}
+        categories={categories}
+        boughtCounts={boughtCounts}
+        ptab={ptab}
+        catFilter={catFilter}
+        minRecharge={settings.min_recharge}
+        minWithdraw={settings.min_withdrawal}
+        l1Pct={settings.referral_l1_pct}
+        l2Pct={settings.referral_l2_pct}
+        l3Pct={settings.referral_l3_pct}
+        supportTg={settings.support_telegram}
+        noticeEnabled={settings.notice_popup_enabled === "1"}
+        noticeTitle={settings.notice_popup_title}
+      />
+    </AppShell>
   );
 }
