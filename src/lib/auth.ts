@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import {
   createServerSupabase,
   createServiceSupabase,
-  createServiceSupabaseRaw,
   isServerSupabaseConfigured,
 } from "@/lib/supabase/server";
 import type { AdminUserRow, UserRow } from "@/lib/types";
@@ -77,15 +76,6 @@ export async function getCurrentUser(): Promise<UserRow | null> {
 
     if (!profile || profile.status === "banned" || profile.status === "suspended") {
       return null;
-    }
-
-    // Best-effort daily income settlement once migration 20261228000700 is applied
-    try {
-      await createServiceSupabaseRaw().rpc("process_daily_income", {
-        p_user_id: profile.id,
-      });
-    } catch {
-      // Non-fatal until additive migration is applied
     }
 
     const [{ data: wallet }, { data: ledgerCredits }, { data: wdRows }] =

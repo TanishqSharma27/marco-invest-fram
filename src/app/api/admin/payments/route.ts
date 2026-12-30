@@ -16,21 +16,25 @@ export async function POST(req: Request) {
     const supabase = await createServerSupabase();
 
     if (action === "approve") {
+      const remark = String(body.remark ?? "Verified receipt of funds and approved by Admin").slice(0, 250);
       const { data, error } = await supabase.rpc("approve_manual_payment", {
         p_payment_id: id,
-        p_admin_remarks: "Approved by Admin",
+        p_admin_remarks: remark,
       });
-      if (error) return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
-      return NextResponse.json({ ok: true, message: "Payment approved successfully!", data });
+      if (error) return NextResponse.json({ ok: false, message: error.message }, { status: 409 });
+      return NextResponse.json({ ok: true, message: "Payment approved and wallet credited once!", data });
     }
 
     if (action === "reject") {
-      const remark = String(body.remark ?? "Transaction reference could not be verified in bank statement").slice(0, 250);
+      const remark = String(body.remark ?? "").trim().slice(0, 250);
+      if (remark.length < 3) {
+        return NextResponse.json({ ok: false, message: "Please provide a rejection reason (min 3 characters)." }, { status: 400 });
+      }
       const { data, error } = await supabase.rpc("reject_manual_payment", {
         p_payment_id: id,
         p_admin_remarks: remark,
       });
-      if (error) return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
+      if (error) return NextResponse.json({ ok: false, message: error.message }, { status: 409 });
       return NextResponse.json({ ok: true, message: "Payment marked as rejected.", data });
     }
 

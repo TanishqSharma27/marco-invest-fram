@@ -8,12 +8,14 @@ export const dynamic = "force-dynamic";
 export default async function AdminPaymentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string }>;
+  searchParams: Promise<{ filter?: string; from?: string; to?: string }>;
 }) {
   const sp = await searchParams;
   const filter = ["all", "pending", "approved", "rejected"].includes(sp.filter ?? "all")
     ? sp.filter ?? "all"
     : "all";
+  const fromDate = (sp.from ?? "").trim();
+  const toDate = (sp.to ?? "").trim();
   const db = createServiceSupabase();
 
   let query = db
@@ -21,11 +23,25 @@ export default async function AdminPaymentsPage({
     .select("*, profiles(username), orders(order_number, order_type)")
     .order("created_at", { ascending: false });
   if (filter !== "all") query = query.eq("verification_status", filter);
+  if (fromDate) query = query.gte("created_at", `${fromDate}T00:00:00.000Z`);
+  if (toDate) query = query.lte("created_at", `${toDate}T23:59:59.999Z`);
 
-  const [{ data }, { count: pendingCount }] = await Promise.all([
+  const [{ data }, { count: pendingCount }, { data: allAmounts }] = await Promise.all([
     query,
     db.from("payments").select("id", { count: "exact", head: true }).eq("verification_status", "pending"),
+    db.from("payments").select("amount, verification_status"),
   ]);
+
+  const totals = (allAmounts ?? []).reduce(
+    (acc, r) => {
+      const amt = Number(r.amount ?? 0);
+      if (r.verification_status === "approved") acc.approved += amt;
+      else if (r.verification_status === "pending") acc.pending += amt;
+      else if (r.verification_status === "rejected") acc.rejected += amt;
+      return acc;
+    },
+    { approved: 0, pending: 0, rejected: 0 }
+  );
 
   const payments: PaymentRow[] = (data ?? []).map((p: Record<string, unknown>) => ({
     id: String(p.id),
@@ -48,8 +64,15 @@ export default async function AdminPaymentsPage({
   }));
 
   return (
-    <AdminPageFrame title="Payment Verification">
-      <AdminPaymentsClient payments={payments} filter={filter} pendingCount={pendingCount ?? 0} />
+    <AdminPageFrame title="Deposit & Payment Verification">
+      <AdminPaymentsClient
+        payments={payments}
+        filter={filter}
+        fromDate={fromDate}
+        toDate={toDate}
+        pendingCount={pendingCount ?? 0}
+        totals={totals}
+      />
     </AdminPageFrame>
   );
 }

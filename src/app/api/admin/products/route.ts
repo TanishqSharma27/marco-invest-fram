@@ -107,6 +107,13 @@ export async function POST(req: Request) {
       if (error) {
         return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
       }
+      await db.from("admin_audit_logs").insert({
+        actor_id: admin.user_id,
+        action: "product_deleted",
+        target_table: "ai_products",
+        target_id: targetId,
+        metadata: {},
+      });
       return NextResponse.json({ ok: true, message: "AI Product removed successfully." });
     }
 
@@ -134,6 +141,13 @@ export async function POST(req: Request) {
       if (updateError) {
         return NextResponse.json({ ok: false, message: updateError.message }, { status: 500 });
       }
+      await db.from("admin_audit_logs").insert({
+        actor_id: admin.user_id,
+        action: "product_status_toggled",
+        target_table: "ai_products",
+        target_id: targetId,
+        metadata: { previous_status: curr.status, new_status: next },
+      });
       return NextResponse.json({ ok: true, message: `Product set to ${next}.` });
     }
 
@@ -264,6 +278,13 @@ export async function POST(req: Request) {
         .select("*")
         .single();
       if (error) return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
+      await db.from("admin_audit_logs").insert({
+        actor_id: admin.user_id,
+        action: "product_updated",
+        target_table: "ai_products",
+        target_id: editId,
+        metadata: { name, subscription_price: priceRes.value, daily_income: dailyRes.value, total_income: totalRes.value, image_url: resolvedImageUrl },
+      });
       return NextResponse.json({
         ok: true,
         message: `AI Module '${name}' updated successfully!`,
@@ -283,6 +304,13 @@ export async function POST(req: Request) {
       .select("*")
       .single();
     if (error) return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
+    await db.from("admin_audit_logs").insert({
+      actor_id: admin.user_id,
+      action: "product_created",
+      target_table: "ai_products",
+      target_id: String((created as { id?: string } | null)?.id ?? ""),
+      metadata: { name, subscription_price: priceRes.value, daily_income: dailyRes.value, total_income: totalRes.value, image_url: resolvedImageUrl },
+    });
     return NextResponse.json({
       ok: true,
       message: `New AI Module '${name}' created successfully!`,

@@ -27,17 +27,33 @@ export async function POST(req: Request) {
 
     if (action === "status") {
       const st = String(body.status ?? "active");
+      const reason = String(body.reason ?? "").trim().slice(0, 250);
       if (!["active", "suspended", "banned"].includes(st)) {
         return NextResponse.json({ ok: false, message: "Invalid status." }, { status: 400 });
       }
       const db = createServiceSupabase();
-      await db.from("profiles").update({ status: st }).eq("id", String(body.user_id));
+      const { data: prevProfile } = await db
+        .from("profiles")
+        .select("status")
+        .eq("id", String(body.user_id))
+        .maybeSingle();
+      const { error: updErr } = await db
+        .from("profiles")
+        .update({ status: st })
+        .eq("id", String(body.user_id));
+      if (updErr) {
+        return NextResponse.json({ ok: false, message: updErr.message }, { status: 500 });
+      }
       await db.from("admin_audit_logs").insert({
         actor_id: admin.user_id,
         action: `user_status_${st}`,
         target_table: "profiles",
         target_id: String(body.user_id),
-        metadata: { status: st },
+        metadata: {
+          previous_status: prevProfile?.status ?? null,
+          new_status: st,
+          reason: reason || `Status updated to ${st} by admin`,
+        },
       });
       return NextResponse.json({ ok: true, message: `User status updated to ${st}.` });
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { QrCode } from "@/components/QrCode";
@@ -8,6 +8,8 @@ import { copyToClipboard } from "@/components/Toast";
 import { buildUpiUri, formatMoney } from "@/lib/format";
 
 const PRESET_AMOUNTS = [250, 500, 720, 1000, 2000, 4785];
+const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 export function RechargeClient({
   balance,
@@ -27,34 +29,70 @@ export function RechargeClient({
   linkedProduct: { id: string; name: string; ai_model: string } | null;
 }) {
   const [amount, setAmount] = useState(initialAmount);
-  const [utr, setUtr] = useState("");
+  const [screenshot, setScreenshot] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
 
   const upiUri = buildUpiUri(upiId, merchantName, amount || 0, `MarcoAI ${orderNumber}`);
 
+  function clearScreenshot() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setScreenshot(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setError("");
+    const file = e.target.files?.[0] ?? null;
+    if (!file) {
+      clearScreenshot();
+      return;
+    }
+    if (!ALLOWED_MIME.has(file.type)) {
+      clearScreenshot();
+      setError("Invalid file type. Please upload a JPEG, PNG, or WebP screenshot.");
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      clearScreenshot();
+      setError("Screenshot is too large. Maximum allowed size is 5 MB.");
+      return;
+    }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setScreenshot(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (!screenshot) {
+      setError("Please upload your payment screenshot before submitting.");
+      return;
+    }
     setLoading(true);
     try {
+      const formData = new FormData();
+      formData.append("amount", String(amount));
+      formData.append("order_number", orderNumber);
+      formData.append("linked_item", String(linkedProduct?.id ?? 0));
+      formData.append("screenshot", screenshot);
+
       const resp = await fetch("/api/recharge", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount,
-          utr_number: utr,
-          order_number: orderNumber,
-          linked_item: linkedProduct?.id ?? 0,
-        }),
+        body: formData,
       });
-      const res = await resp.json();
+      const res = await resp.json().catch(() => ({ ok: false, message: "Invalid server response." }));
       setLoading(false);
-      if (!res.ok) {
+      if (!resp.ok || !res.ok) {
         setError(res.message || "Submission failed.");
         return;
       }
+      clearScreenshot();
       setShowModal(true);
     } catch {
       setLoading(false);
@@ -250,32 +288,76 @@ export function RechargeClient({
 
         <div className="ai-card">
           <span style={{ fontSize: 11, color: "var(--primary)", fontWeight: 800, textTransform: "uppercase", letterSpacing: 0.6, display: "block", marginBottom: 6 }}>
-            Step 3 • Verify Transaction
+            Step 3 • Upload Payment Proof
           </span>
           <h3 style={{ fontFamily: "var(--font-heading), sans-serif", fontSize: 16, fontWeight: 700, marginBottom: 12 }}>
-            Submit 12-Digit UTR Number
+            Upload Payment Screenshot
           </h3>
 
           <form onSubmit={handleSubmit}>
             <div className="form-group">
-              <label className="form-label">UPI Reference / UTR Number *</label>
+              <label className="form-label">Payment Screenshot (JPEG, PNG, or WebP • Max 5 MB) *</label>
               <input
-                type="text"
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
                 className="form-input"
-                placeholder="Enter 12-digit UTR (e.g. 432109876543)"
-                maxLength={24}
-                value={utr}
-                onChange={(e) => setUtr(e.target.value)}
-                required
-                style={{ letterSpacing: 1.2, fontWeight: 700, fontFamily: "var(--font-heading), sans-serif" }}
+                onChange={handleFileChange}
+                style={{ padding: "10px 12px" }}
               />
-              <small style={{ color: "var(--text-muted)", fontSize: 11, marginTop: 5, display: "block" }}>
-                Copy the 12-digit UTR / Ref No. from your UPI payment receipt after paying.
+              {previewUrl && screenshot && (
+                <div
+                  style={{
+                    marginTop: 12,
+                    background: "var(--bg-secondary)",
+                    border: "1px solid var(--border-glow)",
+                    borderRadius: 14,
+                    padding: 10,
+                    textAlign: "center",
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewUrl}
+                    alt="Payment screenshot preview"
+                    style={{
+                      maxHeight: 260,
+                      width: "auto",
+                      maxWidth: "100%",
+                      margin: "0 auto",
+                      borderRadius: 10,
+                      objectFit: "contain",
+                    }}
+                  />
+                  <div style={{ fontSize: 11.5, color: "var(--text-secondary)", marginTop: 8 }}>
+                    {screenshot.name} ({(screenshot.size / 1024).toFixed(0)} KB)
+                  </div>
+                  <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 8 }}>
+                    <button
+                      type="button"
+                      className="btn-copy"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      Replace Image
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-copy"
+                      style={{ borderColor: "var(--error)", color: "var(--error)", background: "rgba(239,68,68,0.1)" }}
+                      onClick={clearScreenshot}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              )}
+              <small style={{ color: "var(--text-muted)", fontSize: 11, marginTop: 6, display: "block" }}>
+                Upload a clear screenshot of the completed UPI payment receipt. Stored securely and privately for admin review.
               </small>
             </div>
 
-            <button type="submit" className="btn-primary-block" disabled={loading}>
-              <Icon name="check-circle" size={17} /> {loading ? "Submitting..." : "Submit Payment Details"}
+            <button type="submit" className="btn-primary-block" disabled={loading || !screenshot}>
+              <Icon name="check-circle" size={17} /> {loading ? "Uploading & Submitting..." : "Submit Payment Screenshot"}
             </button>
           </form>
         </div>
@@ -286,8 +368,8 @@ export function RechargeClient({
           </h4>
           <ol style={{ paddingLeft: 18, fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.7 }}>
             <li>Select an amount (min {formatMoney(minRecharge)}) and pay the exact figure via any UPI app.</li>
-            <li>Enter the 12-digit UTR number from your receipt and tap Submit.</li>
-            <li>Payments remain <strong>Pending Admin Approval</strong> until verified (usually 5-15 mins).</li>
+            <li>Upload the payment screenshot (JPEG, PNG, or WebP, max 5 MB) and tap Submit.</li>
+            <li>Payments remain <strong>Pending Admin Approval</strong> until funds are verified in our bank account.</li>
           </ol>
         </div>
       </div>

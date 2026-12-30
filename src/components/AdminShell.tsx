@@ -71,6 +71,7 @@ export function AdminShell({
         {navLink("/admin/subscriptions", "zap", "Active Subscriptions")}
 
         <div className="nav-section-title">Finance &amp; Gateway</div>
+        {navLink("/admin/daily-income", "clock", "Daily Income Monitor")}
         {navLink("/admin/upi-settings", "credit-card", "UPI Settings")}
         {navLink("/admin/referrals", "gift", "Referral Management")}
         {navLink("/admin/transactions", "activity", "Transaction Logs")}
@@ -79,7 +80,8 @@ export function AdminShell({
         {navLink("/admin/notifications", "bell", "Send Broadcast")}
         {navLink("/admin/support", "help-circle", "Customer Support", openTickets, true)}
         {navLink("/admin/settings", "settings", "Website Settings")}
-        {navLink("/admin/reports", "database", "Database Reports")}
+        {navLink("/admin/reports", "database", "Reports & Finance")}
+        {navLink("/admin/audit-logs", "shield", "Audit Logs")}
 
         <div style={{ marginTop: "auto", padding: "18px 22px", borderTop: "1px solid var(--border-color)" }}>
           <button

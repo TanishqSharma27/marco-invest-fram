@@ -27,6 +27,13 @@ export async function POST(req: Request) {
           .from("withdrawal_requests")
           .update({ status: "under_review", admin_remarks: "Under finance review" })
           .eq("id", id);
+        await db.from("admin_audit_logs").insert({
+          actor_id: admin.user_id,
+          action: "withdrawal_under_review",
+          target_table: "withdrawal_requests",
+          target_id: id,
+          metadata: { previous_status: "pending", new_status: "under_review", user_id: wd.user_id },
+        });
         await db.from("notifications").insert({
           user_id: wd.user_id,
           title: "🔍 Withdrawal Under Review",
@@ -50,6 +57,13 @@ export async function POST(req: Request) {
           .from("withdrawal_requests")
           .update({ status: "approved", admin_remarks: "Approved - queued for bank/UPI transfer", processed_by: admin.user_id })
           .eq("id", id);
+        await db.from("admin_audit_logs").insert({
+          actor_id: admin.user_id,
+          action: "withdrawal_approved",
+          target_table: "withdrawal_requests",
+          target_id: id,
+          metadata: { new_status: "approved", user_id: wd.user_id },
+        });
         await db.from("notifications").insert({
           user_id: wd.user_id,
           title: "✓ Withdrawal Approved",
@@ -82,6 +96,14 @@ export async function POST(req: Request) {
           admin_remarks: `Payout sent successfully (Ref: ${payoutRef})`,
         })
         .eq("id", id);
+
+      await db.from("admin_audit_logs").insert({
+        actor_id: admin.user_id,
+        action: "withdrawal_processed_paid",
+        target_table: "withdrawal_requests",
+        target_id: id,
+        metadata: { user_id: wd.user_id, amount: wd.amount, net_amount: wd.net_amount, payout_ref: payoutRef },
+      });
 
       await db.from("notifications").insert({
         user_id: wd.user_id,

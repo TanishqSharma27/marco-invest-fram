@@ -39,6 +39,14 @@ export async function POST(req: Request) {
       if (error) return NextResponse.json({ ok: false, message: error.message }, { status: 500 });
     }
 
+    await db.from("admin_audit_logs").insert({
+      actor_id: admin.user_id,
+      action: "settings_updated",
+      target_table: "public_settings",
+      target_id: "global",
+      metadata: { keys: Object.keys(entries) },
+    });
+
     return NextResponse.json({ ok: true, message: "Settings updated successfully!" });
   } catch (err) {
     return NextResponse.json({ ok: false, message: err instanceof Error ? err.message : "Error." }, { status: 500 });
